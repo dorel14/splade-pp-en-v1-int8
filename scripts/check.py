@@ -30,7 +30,7 @@ from huggingface_hub import hf_hub_download
 from tokenizers import Tokenizer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build import ROOT, SOURCE_REPO, SOURCE_REVISION  # noqa: E402
+from build import ROOT, SOURCE_REPO, SOURCE_REVISION
 
 TEXTS = [
     "What is the capital of France?",
