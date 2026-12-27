@@ -1,0 +1,86 @@
+# Builds the INT8 model, checks it against the FP32 source, and uploads the
+# folder to https://huggingface.co/dorel14/Splade_PP_en_v1-int8.
+#
+# Needs the repository secret HF_TOKEN (a Hugging Face token with write
+# access to that model repo). Without it, the job builds and checks only.
+#
+# Runs on a push to main that touches the recipe, on a v* tag, or by hand.
+name: Build and publish
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - "requirements.txt"
+      - "model_card.md"
+      - "LICENSE"
+      - "NOTICE"
+      - ".github/workflows/publish.yml"
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Upload to Hugging Face"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  HF_REPO: dorel14/Splade_PP_en_v1-int8
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install the pinned tools
+        run: pip install -r requirements.txt
+
+      - name: Cache the FP32 source
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: source-${{ hashFiles('scripts/build.py') }}
+
+      - name: Build
+        run: python scripts/build.py
+
+      - name: Check against FP32
+        run: python scripts/check.py
+
+      - name: Summary
+        run: |
+          {
+            echo "### Build"
+            echo '```json'
+            cat dist/check_report.json
+            echo '```'
+            echo "model.onnx sha256: \`$(jq -r '.files["model.onnx"]' dist/build_manifest.json)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload to Hugging Face
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.upload }}
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "::warning::HF_TOKEN is not set: built and checked, nothing uploaded."
+            exit 0
+          fi
+          hf upload "$HF_REPO" dist . \
+            --repo-type model \
+            --commit-message "Build ${GITHUB_SHA::7} (${GITHUB_REF_NAME})"

@@ -1,0 +1,12 @@
+Splade_PP_en_v1-int8
+Copyright 2026 David Orel
+
+This is a modified version of SPLADE++ v1 (prithivida/Splade_PP_en_v1,
+https://huggingface.co/prithivida/Splade_PP_en_v1), distributed under the
+Apache License 2.0 and taken from its ONNX export by Qdrant
+(https://huggingface.co/Qdrant/Splade_PP_en_v1).
+
+Modification: the MatMul weights of model.onnx are quantized to INT8, per
+channel, with dynamic activation quantization (ONNX Runtime quantize_dynamic).
+The tokenizer and configuration files are copied unchanged. The build recipe
+is at https://github.com/dorel14/splade-pp-en-v1-int8.

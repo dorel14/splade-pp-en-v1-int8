@@ -1,0 +1,7 @@
+# Pinned: the quantizer's output can change between ONNX Runtime versions.
+# 1.31.0 is the runtime libembedding-ng ships.
+onnxruntime==1.31.0
+onnx==1.24.0
+numpy==2.5.5
+huggingface_hub==2.8.0
+tokenizers==0.23.3
